@@ -820,3 +820,10 @@ article p {
     padding: 12px;
   }
 }
+
+.task-scroll-top {
+  position: fixed;
+  z-index: 2;
+  right: 24px;
+  bottom: 24px;
+}

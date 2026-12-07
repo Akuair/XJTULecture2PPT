@@ -180,6 +180,7 @@ export function App(): React.JSX.Element {
       );
       setJobs((current) => upsertJob(current, started));
       setActiveSection("任务");
+      scrollToTop();
       setNotice("任务已创建。应用会在确认 PPTX 有效后再清理临时视频。");
     });
   }
@@ -262,11 +263,18 @@ export function App(): React.JSX.Element {
     }
   }
 
+  function scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   function switchSection(section: Section): void {
     setActiveSection(section);
     setError("");
     setNotice("");
-    if (section === "任务") void refreshJobs();
+    if (section === "任务") {
+      scrollToTop();
+      void refreshJobs();
+    }
     if (section === "PPT Library") void loadLibrary();
   }
 
@@ -336,6 +344,7 @@ export function App(): React.JSX.Element {
             onOpen={(path) => void libraryAction("open", path)}
             onRefresh={() => void refreshJobs()}
             onRetry={(id) => void retryJob(id)}
+            onScrollToTop={scrollToTop}
             onReveal={(path) => void libraryAction("reveal", path)}
           />
         )}
@@ -555,12 +564,18 @@ function TasksPage(props: {
   onRefresh(): void;
   onCancel(id: string): void;
   onRetry(id: string): void;
+  onScrollToTop(): void;
   onDeleteTemporary(id: string): void;
   onOpen(path: string): void;
   onReveal(path: string): void;
 }): React.JSX.Element {
   return (
     <section className="page-stack">
+      {props.jobs.length > 0 && (
+        <button className="secondary-button task-scroll-top" onClick={props.onScrollToTop} type="button">
+          回到顶部
+        </button>
+      )}
       <div className="page-toolbar">
         <p>任务会保存在本机，应用重启后仍可查看并恢复。</p>
         <button className="secondary-button" disabled={props.busy} onClick={props.onRefresh} type="button">
