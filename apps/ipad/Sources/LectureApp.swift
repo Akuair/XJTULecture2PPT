@@ -38,8 +38,9 @@ struct LectureHome: View {
             NavigationStack {
                 ScrollViewReader { proxy in
                     List {
-                        Section("当前任务") {
+                        Section {
                             VStack(alignment: .leading, spacing: 8) {
+                                Text("当前任务").font(.headline)
                                 Text(model.status)
                                 if model.running { ProgressView(value: model.progress) }
                             }

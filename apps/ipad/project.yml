@@ -28,6 +28,7 @@ targets:
     dependencies:
       - target: XJTULecturePDF
     settings:
+      PRODUCT_BUNDLE_IDENTIFIER: cn.xjtu.lecturepdf.tests
       GENERATE_INFOPLIST_FILE: YES
 schemes:
   XJTULecturePDF:

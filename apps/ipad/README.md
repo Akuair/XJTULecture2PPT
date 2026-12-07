@@ -8,12 +8,12 @@ GitHub Actions 的 **Build iPad IPA** 用 macOS 和 Xcode 生成 IPA。当前开
 
 默认产物是 `XJTULecturePDF-unsigned.ipa`。普通 iPad 安装前需要有效签名和描述文件。可在仓库的 Actions 设置中配置以下内容，再运行工作流生成签名包。
 
-| 类型 | 名称 | 内容 |
-| --- | --- | --- |
-| Secret | `IPAD_CERTIFICATE_BASE64` | 含签名私钥的 Apple 签名证书 .p12，Base64 编码 |
-| Secret | `IPAD_CERTIFICATE_PASSWORD` | .p12 密码 |
-| Secret | `IPAD_PROFILE_BASE64` | iOS Development 或 Ad Hoc 描述文件，Base64 编码，包含目标 iPad 的 UDID |
-| Variable | `IPAD_DEVELOPMENT_TEAM` | Apple Developer Team ID |
-| Variable | `IPAD_BUNDLE_ID` | 与描述文件匹配的 App Bundle ID |
+| 类型     | 名称                        | 内容                                                                   |
+| -------- | --------------------------- | ---------------------------------------------------------------------- |
+| Secret   | `IPAD_CERTIFICATE_BASE64`   | 含签名私钥的 Apple 签名证书 .p12，Base64 编码                          |
+| Secret   | `IPAD_CERTIFICATE_PASSWORD` | .p12 密码                                                              |
+| Secret   | `IPAD_PROFILE_BASE64`       | iOS Development 或 Ad Hoc 描述文件，Base64 编码，包含目标 iPad 的 UDID |
+| Variable | `IPAD_DEVELOPMENT_TEAM`     | Apple Developer Team ID                                                |
+| Variable | `IPAD_BUNDLE_ID`            | 与描述文件匹配的 App Bundle ID                                         |
 
 本地开发可在 macOS 上安装 XcodeGen，在本目录执行 `xcodegen generate`，再用 Xcode 打开生成的项目。

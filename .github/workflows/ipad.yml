@@ -4,8 +4,8 @@ on:
   push:
     branches: [codex/ipad-lecture-pdf, main]
     paths:
-      - 'apps/ipad/**'
-      - '.github/workflows/ipad.yml'
+      - "apps/ipad/**"
+      - ".github/workflows/ipad.yml"
   workflow_dispatch:
 
 permissions:
