@@ -50,10 +50,7 @@ jobs:
             security list-keychains -d user -s "$keychain"
             security cms -D -i "$RUNNER_TEMP/signing.mobileprovision" > "$RUNNER_TEMP/profile.plist"
             uuid=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
-            identity=$(security find-identity -v -p codesigning "$keychain" | awk '/[[:xdigit:]]{40}/ {print $2; exit}')
-            if [[ -z "$identity" ]]; then
-              identity=$(security find-identity -v -p codesigning "$keychain" | awk 'length($2) == 40 {print $2; exit}')
-            fi
+            identity=$(security find-identity -v -p codesigning "$keychain" | awk 'length($2) == 40 && !found {print $2; found=1}')
             : "${identity:?No valid code signing identity}"
             for directory in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
               mkdir -p "$directory"
@@ -67,7 +64,15 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/ipad-build" "${build_settings[@]}" build
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           app="$RUNNER_TEMP/ipad-build/Build/Products/Release-iphoneos/XJTULecturePDF.app"
-          /usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$app/Info.plist" | grep -qx 2
+          python3 - "$app/Info.plist" <<'PYTHON'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as plist:
+              info = plistlib.load(plist)
+          assert info["UIDeviceFamily"] == [2], info["UIDeviceFamily"]
+          assert info["MinimumOSVersion"] == "17.0", info["MinimumOSVersion"]
+          PYTHON
           if [[ "$suffix" == signed ]]; then
             test -f "$app/embedded.mobileprovision"
             codesign --verify --deep --strict "$app"
@@ -81,3 +86,11 @@ jobs:
           name: XJTULecturePDF-iPad
           path: ${{ runner.temp }}/ipa/*.ipa
           if-no-files-found: error
+      - name: Test selectable PDF text on iPad simulator
+        working-directory: apps/ipad
+        run: |
+          set -euo pipefail
+          simulator=$(xcrun simctl list devices available --json | python3 -c 'import json, sys; print(next(device["udid"] for devices in json.load(sys.stdin)["devices"].values() for device in devices if device["name"].startswith("iPad")))')
+          xcodebuild -project XJTULecturePDF.xcodeproj -scheme XJTULecturePDF \
+            -destination "platform=iOS Simulator,id=$simulator" \
+            -parallel-testing-enabled NO test

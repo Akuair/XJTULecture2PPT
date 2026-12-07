@@ -2,7 +2,6 @@ name: XJTULecturePDF
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "2"
     SUPPORTS_MACCATALYST: NO
 options:
   deploymentTarget:
@@ -14,6 +13,7 @@ targets:
     sources: [Sources]
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "2"
         PRODUCT_BUNDLE_IDENTIFIER: cn.xjtu.lecturepdf
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: 西交课堂 PDF
@@ -21,3 +21,19 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+  XJTULecturePDFTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: XJTULecturePDF
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+schemes:
+  XJTULecturePDF:
+    build:
+      targets:
+        XJTULecturePDF: all
+    test:
+      targets:
+        - XJTULecturePDFTests

@@ -1,4 +1,4 @@
-import AVFoundation
+import PDFKit
 import SwiftUI
 import WebKit
 
@@ -51,8 +51,13 @@ struct LectureHome: View {
                         Section("已生成的 PDF") {
                             if model.files.isEmpty { Text("暂无 PDF").foregroundStyle(.secondary) }
                             ForEach(model.files, id: \.self) { file in
-                                ShareLink(item: file) {
-                                    Label(file.deletingPathExtension().lastPathComponent, systemImage: "square.and.arrow.up")
+                                NavigationLink {
+                                    PDFPreview(file: file)
+                                        .navigationTitle(file.deletingPathExtension().lastPathComponent)
+                                        .navigationBarTitleDisplayMode(.inline)
+                                        .toolbar { ShareLink(item: file) }
+                                } label: {
+                                    Label(file.deletingPathExtension().lastPathComponent, systemImage: "doc.richtext")
                                 }
                             }
                         }
@@ -192,13 +197,17 @@ private struct VideoList: View {
             ForEach(videos.indices, id: \.self) { index in
                 let video = videos[index]
                 let title = video.cameraType ?? video.label ?? "视角 \(index + 1)"
-                let recording = Recording(course: course, lecture: lecture, videoIndex: index, videoLabel: title)
-                let selected = model.selection.contains { $0.id == recording.id }
-                Button { model.toggle(recording) } label: {
-                    Label(title, systemImage: selected ? "checkmark.circle.fill" : "circle")
+                if let path = video.path, video.supportsDownload {
+                    let recording = Recording(course: course, lecture: lecture, videoPath: path, videoLabel: title)
+                    let selected = model.selection.contains { $0.id == recording.id }
+                    Button { model.toggle(recording) } label: {
+                        Label(title, systemImage: selected ? "checkmark.circle.fill" : "circle")
+                    }
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                } else {
+                    Label(title + "（格式不受支持）", systemImage: "video.slash")
+                        .foregroundStyle(.secondary)
                 }
-                .disabled(!video.supportsDownload)
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .navigationTitle(lecture.name)
@@ -208,6 +217,19 @@ private struct VideoList: View {
             catch { model.show(error) }
         }
     }
+}
+
+private struct PDFPreview: UIViewRepresentable {
+    let file: URL
+
+    func makeUIView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.autoScales = true
+        view.document = PDFDocument(url: file)
+        return view
+    }
+
+    func updateUIView(_ uiView: PDFView, context: Context) {}
 }
 
 private struct LoginPage: UIViewRepresentable {
@@ -269,7 +291,13 @@ final class LectureModel: ObservableObject {
             await loadCourses()
         } catch {
             // An initial launch without a school session is normal.
-            if (error as? ClassroomError)?.message != "请登录西交课堂后重试。" { show(error) }
+            if (error as? ClassroomError)?.message == "请登录西交课堂后重试。" {
+                semesters = []
+                semester = ""
+                courses = []
+            } else {
+                show(error)
+            }
         }
     }
 

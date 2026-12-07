@@ -43,6 +43,7 @@ struct Video: Decodable {
     let cameraType: String?
     let label: String?
     let fileUrl: URL?
+    var path: String? { fileUrl?.path }
     var supportsDownload: Bool {
         guard let url = fileUrl, url.scheme == "https", url.host != nil else { return false }
         return !["m3u8", "mpd"].contains(url.pathExtension.lowercased())
@@ -52,10 +53,10 @@ struct Video: Decodable {
 struct Recording: Identifiable {
     let course: Course
     let lecture: Lecture
-    let videoIndex: Int
+    let videoPath: String
     let videoLabel: String
 
-    var id: String { "\(course.id)/\(lecture.id)/\(videoIndex)" }
+    var id: String { "\(course.id)/\(lecture.id)/\(videoPath)" }
     var title: String { "\(course.title) · \(lecture.name) · \(videoLabel)" }
 }
 
@@ -119,15 +120,15 @@ final class Classroom {
 
     func download(_ recording: Recording, to output: URL) async throws {
         let videos = try await lecture(recording.lecture).videoSuite?.videos ?? []
-        guard videos.indices.contains(recording.videoIndex),
-              videos[recording.videoIndex].supportsDownload,
-              let url = videos[recording.videoIndex].fileUrl else {
+        guard let video = videos.first(where: { $0.path == recording.videoPath && $0.supportsDownload }),
+              let url = video.fileUrl else {
             throw ClassroomError("录像视角已失效或格式不受支持，请刷新后重新选择。")
         }
         await importCookies()
         var request = URLRequest(url: url, timeoutInterval: 120)
         request.setValue(Self.origin.absoluteString + "/", forHTTPHeaderField: "Referer")
         request.setValue(Self.origin.absoluteString, forHTTPHeaderField: "Origin")
+        request.setValue("bytes=0-", forHTTPHeaderField: "Range")
         let (temporary, response) = try await session.download(for: request)
         guard let response = response as? HTTPURLResponse,
               (200..<300).contains(response.statusCode),
@@ -139,6 +140,15 @@ final class Classroom {
             (["application/octet-stream", "binary/octet-stream", ""].contains(mime)
              && response.url?.pathExtension.lowercased() == "mp4") else {
             throw ClassroomError("当前只支持课堂 MP4 回放。")
+        }
+        if response.statusCode == 206 {
+            let range = response.value(forHTTPHeaderField: "Content-Range") ?? ""
+            let components = range.dropFirst("bytes ".count).split(whereSeparator: { $0 == "-" || $0 == "/" })
+            guard range.hasPrefix("bytes "), components.count == 3, components[0] == "0",
+                  let end = Int64(components[1]), let total = Int64(components[2]),
+                  end == total - 1 else {
+                throw ClassroomError("服务器只返回了部分录像，请重试。")
+            }
         }
         try FileManager.default.moveItem(at: temporary, to: output)
     }
